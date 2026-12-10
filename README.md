@@ -118,6 +118,55 @@ state = fields.Selection([...], default='new')
 
 ---
 
+## Atölyeden ekran görüntüleri
+
+Eğitmenin Google Meet'te paylaştığı ekrandan alındı. Sadece paylaşılan ekran bırakıldı, katılımcılar kırpıldı.
+
+### 1. Gün
+
+**Yeni model eklerken izlenecek 5 adım** (`estate_property.py` ilk hali)
+![Yeni model adımları](ekran-goruntuleri/01-yeni-model-adimlari.jpg)
+
+**Menü** (`estate_menus.xml`)
+![Menü XML](ekran-goruntuleri/02-menu-xml.jpg)
+
+**Aksiyon ve liste ekranı** (`estate_property_views.xml`)
+![Liste ekranı](ekran-goruntuleri/03-liste-ekrani.jpg)
+
+**Form, notebook ve "Aciklamalar" sekmesi**
+![Form sekmeler](ekran-goruntuleri/04-form-sekmeler.jpg)
+
+**Sonuç: Odoo'da ilan formu** (`localhost:8069`)
+![Odoo form](ekran-goruntuleri/05-odoo-form-sonuc.jpg)
+
+**Hesaplanan alan: Total Area** (`@api.depends`)
+![Total area](ekran-goruntuleri/06-total-area-compute.jpg)
+
+**"Alici ve Satici Bilgisi" sekmesi**
+![Alıcı satıcı](ekran-goruntuleri/07-alici-satici-sekmesi.jpg)
+
+**Teklif modeli** (`estate_property_offer.py`)
+![Teklif modeli](ekran-goruntuleri/08-teklif-modeli.jpg)
+
+### 2. Gün
+
+**Etiketler: Many2many + `many2many_tags` widget**
+![Etiketler](ekran-goruntuleri/09-etiketler-many2many.jpg)
+
+**Tüm alanlar ve `state` Selection alanı**
+![State selection](ekran-goruntuleri/10-state-selection.jpg)
+
+**Durum çubuğu (statusbar)**
+![Statusbar](ekran-goruntuleri/11-statusbar.jpg)
+
+**Teklif reddetme: `refuse_offer` + `UserError`**
+![Refuse offer](ekran-goruntuleri/12-refuse-offer.jpg)
+
+**Teklif kabul etme: `accept_offer` + `write()`**
+![Accept offer](ekran-goruntuleri/13-accept-offer.jpg)
+
+---
+
 ## 3. Çalıştırma
 
 1. Odoo 19 kaynak kodu + PostgreSQL kurulu olmalı
