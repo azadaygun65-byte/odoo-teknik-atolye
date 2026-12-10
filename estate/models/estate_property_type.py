@@ -1,15 +1,13 @@
-from odoo import fields,models,api
-
-class EstatePropertType(models.Model):
-    _name="estate.property.type"
-    _description="Gayrimenkul tipi tablosu"
-
-    name =fields.Char()
+from odoo import fields, models
 
 
+class EstatePropertyType(models.Model):
+    _name = "estate.property.type"
+    _description = "Gayrimenkul Tipi Tablosu"
 
+    name = fields.Char(required=True)
 
-_unique_selling_price = models.Constraint(
-            'UNIQUE(name)',
-            'gayrimenkul farklı olmalı'
-        )
+    _unique_name = models.Constraint(
+        "UNIQUE(name)",
+        "Gayrimenkul tipi adi benzersiz olmali",
+    )

@@ -1,205 +1,98 @@
-# Odoo Teknik Atölye – Real Estate (Emlak) Modülü
+# Real Estate: Odoo 19 Emlak Yönetimi Modülü
 
-27–28 Kasım 2026'da İstanbul Sabahattin Zaim Üniversitesi'nde Odoo Middle East'in düzenlediği **Odoo Teknik Atölye**'de sıfırdan yazdığım Odoo 19 modülü.
-Bu modül, Odoo'nun resmi geliştirici eğitimindeki "Real Estate" örneğine dayanıyor.
+![Odoo](https://img.shields.io/badge/Odoo-19.0-714B67?logo=odoo&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?logo=postgresql&logoColor=white)
+![License](https://img.shields.io/badge/License-LGPL--3-blue)
 
-Bu README, atölyede adım adım ne yaptığımızı ve her parçanın ne işe yaradığını anlatıyor.
+Emlak ilanlarını, gelen teklifleri ve satış sürecini yöneten bir Odoo 19 modülü.
+**Odoo Middle East** tarafından **İstanbul Sabahattin Zaim Üniversitesi**'nde düzenlenen *Odoo Teknik Atölye* (27–28 Kasım 2026) kapsamında sıfırdan geliştirildi.
 
----
+![İlan listesi](docs/screenshots/property-list.png)
 
-## 1. Büyük resim: bir Odoo modülü 3 parçadan oluşur
+## Özellikler
 
-| Parça | Klasör | Benzetme | Ne yapar |
-|---|---|---|---|
-| **Python (.py)** | `models/` | Mutfak | Veritabanı tabloları, alanlar ve hesaplamalar |
-| **XML (.xml)** | `views/` | Salon ve menü | Ekranlar (liste, form), menüler ve aksiyonlar |
-| **CSV (.csv)** | `security/` | Kapıdaki görevli | Kim okuyabilir, yazabilir, oluşturabilir, silebilir |
+- **İlan yönetimi:** fiyat, oda sayısı, alan, bahçe ve müsaitlik tarihi bilgileriyle liste ve form ekranları
+- **Otomatik hesaplama:** toplam alan, yaşam alanı ile bahçe alanının toplamı olarak anlık hesaplanır (`@api.depends`)
+- **İlişkisel veri:** ilan türü (`Many2one`), renkli etiketler (`Many2many`), alıcı ve emlakçı, teklif listesi (`One2many`)
+- **Satış süreci:** `Yeni → Teklif Alındı → Teklif Kabul Edildi → Satıldı` durum çubuğu, **Sat** ve **İptal Et** butonları
+- **Teklif akışı:** tek tıkla kabul ve ret. Kabul edilen teklif ilanın alıcısını ve satış fiyatını otomatik doldurur
+- **İş kuralları ve doğrulamalar:**
+  - SQL kısıtları: beklenen fiyat ve teklif fiyatı pozitif olmalı, tür adı benzersiz olmalı
+  - Python kısıtı: satış fiyatı, beklenen fiyatın %90'ının altında olamaz
+  - Satılmış ilan iptal edilemez, iptal edilmiş ilan satılamaz
 
-Bunlara ek olarak:
-- `__manifest__.py` → modülün kimlik kartı: adı, bağımlılıkları ve **hangi dosyaların hangi sırayla** yükleneceği
-- `__init__.py` → Python'a hangi dosyaları import edeceğini söyler
+## Ekran Görüntüleri
 
-### Zincir
-
-```
-Python model   →  "estate.property diye bir tablo var, alanları şunlar"
-     ↓
-CSV            →  "kullanıcılar bu tabloyu görebilir"
-     ↓
-XML aksiyon    →  "bu tabloyu liste ve form olarak göster"
-     ↓
-XML menü       →  "Real Estate menüsüne tıklanınca o aksiyonu aç"
-     ↓
-Tarayıcı       →  localhost:8069'da menü, liste, form 🎉
-```
-
-Bir halka eksikse zincir kopar: model yoksa hata, CSV yoksa ekran görünmez, menü yoksa ekrana ulaşılamaz.
-
-**Her yeni model eklerken 5 adım** (hocanın tahtaya yazdığı liste):
-1. Modeli oluştur (`models/xxx.py`)
-2. `models/__init__.py` dosyasına ekle
-3. `security/ir.model.access.csv` dosyasına yetki satırı ekle
-4. `views/` içine ekranı ve aksiyonu yaz
-5. `__manifest__.py` içindeki `data` listesine XML dosyasını ekle
-
----
-
-## 2. Atölyede sırayla yapılanlar
-
-### 1. Gün (27 Kasım)
-
-**a) İlk model: `estate.property`**
-Ev ilanı tablosu: `name`, `description`, `date_availability`, `expected_price`, `selling_price`, `bedrooms`, `living_area`, `has_garden`, `garden_area`.
-`class EstateProperty(models.Model)` → `models.Model` yazılmazsa Odoo bunun bir tablo olduğunu anlamaz ve **Internal Server Error** verir.
-
-**b) Manifest, CSV ve menü**
-`__manifest__.py` içinde `data` sırası önemli: menü dosyası aksiyonu kullandığı için **en sonda** olmalı.
-
-**c) Liste ve form ekranı** (`estate_property_views.xml`)
-- `<list>` → tablodaki sütunlar
-- `<form>` → `<sheet>`, `<h1>` başlık, `<group>` alan grupları
-- `<notebook>` + `<page>` → form içinde sekmeler ("Aciklamalar", "Alici ve Satici Bilgisi", "Teklifler Tablosu")
-
-**d) Hesaplanan alan: Total Area**
-```python
-total_area = fields.Integer(compute="_compute_total_area")
-
-@api.depends("living_area", "garden_area")
-def _compute_total_area(self):
-    for record in self:
-        record.total_area = record.garden_area + record.living_area
-```
-- `compute=` → alan elle girilmez, fonksiyonla hesaplanır (formda gri görünür)
-- `@api.depends` → bu alanlar değişince yeniden hesapla
-- `for record in self` → birden fazla kayıt aynı anda gelebilir, her biri ayrı işlenir
-
-**e) İlişkiler (relational fields)**
-
-| Tür | Örnek | Anlamı |
-|---|---|---|
-| `Many2one` | `property_type_id`, `buyer_id`, `sales_person_id` | Birçok ilan → **bir** tür / alıcı / emlakçı |
-| `One2many` | `offer_ids` | **Bir** ilanın birçok teklifi var (karşı uçta `property_id` Many2one) |
-| `Many2many` | `tag_ids` | Bir ilanın birçok etiketi, bir etiketin birçok ilanı olabilir |
-
-- `res.partner` = Odoo'daki kişiler (alıcı), `res.users` = Odoo kullanıcıları (emlakçı)
-- `widget="many2many_tags"` + `options="{'color_field': 'color'}"` → etiketler renkli baloncuk olarak görünür
-
-### 2. Gün (28 Kasım)
-
-**f) Durum çubuğu (statusbar)**
-```python
-state = fields.Selection([...], default='new')
-```
-```xml
-<header>
-    <field name="state" widget="statusbar" statusbar_visible="new,offer_recieved,offer_accepted,sold"/>
-</header>
-```
-
-**g) Butonlar ve iş mantığı**
-- `<button name="sell_property" type="object"/>` → tıklanınca Python'daki `sell_property` fonksiyonu çalışır
-- `invisible="state in ('sold','cancelled')"` → satılmış/iptal ilanda butonlar gizlenir
-- `raise UserError("...")` → kullanıcıya uyarı penceresi gösterir (ör. "satılmış gayrimenkuller iptal edilemez")
-
-**h) Teklif kabul / ret** (`estate_property_offer.py`)
-- `accept_offer` → teklifi kabul eder ve ilana `write()` ile alıcıyı, satış fiyatını ve `offer_accepted` durumunu yazar
-- `refuse_offer` → kabul edilmiş teklif reddedilemez
-
-**i) Kısıtlar (constraints)**
-- **SQL kısıtı** (Odoo 19'un yeni yazımı):
-  ```python
-  _check_expected_price = models.Constraint('CHECK(expected_price > 0)', 'beklenen fiyat 0 dan buyuk olmalı')
-  ```
-- **Python kısıtı**: satış fiyatı, beklenen fiyatın %90'ından düşük olamaz
-  ```python
-  @api.constrains(...)
-  def check_valid_selling_price(self): ...  # float_compare / float_is_zero ile
-  ```
-
----
-
-## Atölyeden ekran görüntüleri
-
-Eğitmenin Google Meet'te paylaştığı ekrandan alındı. Sadece paylaşılan ekran bırakıldı, katılımcılar kırpıldı.
-
-### 1. Gün
-
-**Yeni model eklerken izlenecek 5 adım** (`estate_property.py` ilk hali)
-![Yeni model adımları](ekran-goruntuleri/01-yeni-model-adimlari.jpg)
-
-**Menü** (`estate_menus.xml`)
-![Menü XML](ekran-goruntuleri/02-menu-xml.jpg)
-
-**Aksiyon ve liste ekranı** (`estate_property_views.xml`)
-![Liste ekranı](ekran-goruntuleri/03-liste-ekrani.jpg)
-
-**Form, notebook ve "Aciklamalar" sekmesi**
-![Form sekmeler](ekran-goruntuleri/04-form-sekmeler.jpg)
-
-**Sonuç: Odoo'da ilan formu** (`localhost:8069`)
-![Odoo form](ekran-goruntuleri/05-odoo-form-sonuc.jpg)
-
-**Hesaplanan alan: Total Area** (`@api.depends`)
-![Total area](ekran-goruntuleri/06-total-area-compute.jpg)
-
-**"Alici ve Satici Bilgisi" sekmesi**
-![Alıcı satıcı](ekran-goruntuleri/07-alici-satici-sekmesi.jpg)
-
-**Teklif modeli** (`estate_property_offer.py`)
-![Teklif modeli](ekran-goruntuleri/08-teklif-modeli.jpg)
-
-### 2. Gün
-
-**Etiketler: Many2many + `many2many_tags` widget**
-![Etiketler](ekran-goruntuleri/09-etiketler-many2many.jpg)
-
-**Tüm alanlar ve `state` Selection alanı**
-![State selection](ekran-goruntuleri/10-state-selection.jpg)
-
-**Durum çubuğu (statusbar)**
-![Statusbar](ekran-goruntuleri/11-statusbar.jpg)
-
-**Teklif reddetme: `refuse_offer` + `UserError`**
-![Refuse offer](ekran-goruntuleri/12-refuse-offer.jpg)
-
-**Teklif kabul etme: `accept_offer` + `write()`**
-![Accept offer](ekran-goruntuleri/13-accept-offer.jpg)
-
----
-
-## 3. Çalıştırma
-
-1. Odoo 19 kaynak kodu + PostgreSQL kurulu olmalı
-2. `odoo.conf` içindeki `addons_path`'e bu modülün bulunduğu klasörü ekle
-3. VS Code'da `Ctrl + F5` (Run Without Debugging), `launch.json` içinde `-u estate` olduğu için modül her başlatmada güncellenir
-4. Tarayıcıda `localhost:8069` → Apps → "Real Estate"
-
-**Yeniden başlat / durdur:** Odoo VS Code'dan çalışırken üstte çıkan çubuktaki 🔄 (`Cmd+Shift+F5`) ve ⏹ (`Shift+F5`).
-
-| Ne değişti? | Ne yapmalı? |
+| İlan formu | Teklifler |
 |---|---|
-| Python (.py) | Kaydet + yeniden başlat |
-| XML / CSV | Kaydet + yeniden başlat + modülü **Upgrade** et (`-u estate` varsa otomatik) |
+| ![İlan formu](docs/screenshots/property-form.png) | ![Teklifler](docs/screenshots/offers.png) |
+| **Satılmış ilan** | **Doğrulama hatası (%90 kuralı)** |
+| ![Satılmış ilan](docs/screenshots/property-sold.png) | ![Doğrulama](docs/screenshots/validation-error.png) |
+
+## Veri Modeli
+
+```mermaid
+erDiagram
+    ESTATE_PROPERTY }o--|| ESTATE_PROPERTY_TYPE : "property_type_id"
+    ESTATE_PROPERTY }o--o{ ESTATE_PROPERTY_TAG : "tag_ids"
+    ESTATE_PROPERTY ||--o{ ESTATE_PROPERTY_OFFER : "offer_ids"
+    ESTATE_PROPERTY }o--o| RES_PARTNER : "buyer_id"
+    ESTATE_PROPERTY }o--o| RES_USERS : "sales_person_id"
+    ESTATE_PROPERTY_OFFER }o--|| RES_PARTNER : "partner_id"
+```
+
+| Model | Açıklama |
+|---|---|
+| `estate.property` | İlan: fiyatlar, alanlar, durum, satış butonları |
+| `estate.property.type` | İlan türü (Daire, Villa, Müstakil Ev…) |
+| `estate.property.tag` | Renkli etiketler (Deniz Manzaralı, Havuzlu…) |
+| `estate.property.offer` | İlana verilen teklifler, kabul ve ret işlemleri |
+
+## Proje Yapısı
+
+```
+estate/
+├── __manifest__.py
+├── models/
+│   ├── estate_property.py          # Ana model, hesaplanan alan, butonlar, kısıtlar
+│   ├── estate_property_offer.py    # Teklif modeli, kabul ve ret mantığı
+│   ├── estate_property_tag.py
+│   └── estate_property_type.py
+├── security/
+│   └── ir.model.access.csv         # Erişim yetkileri
+└── views/
+    ├── estate_property_views.xml   # Liste, form, durum çubuğu
+    ├── estate_property_offer_views.xml
+    ├── estate_property_tag_views.xml
+    ├── estate_property_type_views.xml
+    └── estate_menus.xml
+```
+
+## Kurulum
+
+1. Odoo 19 kaynak kodunu ve PostgreSQL'i kurun.
+2. Bu depoyu klonlayın ve klasörü `addons_path`'e ekleyin:
+   ```bash
+   git clone https://github.com/azadaygun65-byte/odoo-teknik-atolye.git
+   ```
+   ```ini
+   addons_path = /path/to/odoo/addons,/path/to/odoo-teknik-atolye
+   ```
+3. Modülü kurun:
+   ```bash
+   ./odoo-bin -c odoo.conf -d estate -i estate
+   ```
+4. Tarayıcıda `http://localhost:8069` adresine gidin ve **Real Estate** uygulamasını açın.
+
+## Atölye Notları
+
+Modülün atölyede adım adım nasıl yazıldığını, Python, XML ve CSV dosyalarının görevlerini, karşılaşılan hataları ve atölyeden ekran görüntülerini Türkçe olarak [docs/ATOLYE_NOTLARI.md](docs/ATOLYE_NOTLARI.md) dosyasında bulabilirsiniz.
+
+## Teşekkür
+
+Atölyeyi düzenleyen **Odoo Middle East** ekibine ve eğitmen **Süleyman Mammadov**'a teşekkürler.
 
 ---
 
-## 4. Atölyede en sık yaşanan hatalar (ve dersleri)
-
-| Hata | Sebep | Çözüm |
-|---|---|---|
-| Internal Server Error | `class X():` içinde `models.Model` yok | `class X(models.Model):` |
-| `Field "state" does not exist` / Oops | View'da kullanılan alan modelde tanımlı değil | Önce modele alanı ekle |
-| Menü "aksiyon bulunamadı" | Yeni XML manifest'e eklenmemiş ya da sırası yanlış | `data` listesine ekle, menü en sonda |
-| Model hiç görünmüyor | CSV'de yetki satırı yok | `ir.model.access.csv`'ye satır ekle |
-| `Address already in use` | Odoo zaten başka yerde çalışıyor (port 8069 dolu) | Diğerini durdur, tek yerden çalıştır |
-| Kod değişti ama etkisi yok | VS Code'da dosya **kaydedilmemiş** (sekmede ●) | `Cmd + S`; Odoo her zaman diskteki dosyayı okur |
-
----
-
-## 5. Bilinen küçük hatalar (düzeltilecek)
-
-Kod atölyedeki haliyle duruyor. Fark edilen yazım hataları:
-- `estate_property.py`: `@api.constrains("exptected_price", ...)` → `expected_price` olmalı
-- `estate_property.py`: ikinci SQL kısıtının mesajı "beklenen fiyat" diyor, "satış fiyatı" olmalı
-- `estate_property_views.xml`: `'cancalled'` → `'cancelled'` olmalı
-- `estate_property_type.py`: `_unique_selling_price` kısıtı sınıfın dışında kalmış (girintisi yok), bu yüzden etkisiz
+**Azad Aygün** · Bilgisayar Mühendisliği, İstanbul Sabahattin Zaim Üniversitesi

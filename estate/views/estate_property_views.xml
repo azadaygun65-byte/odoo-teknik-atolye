@@ -9,13 +9,16 @@
         <field name="name">estate.property.list</field>
         <field name="model">estate.property</field>
         <field name="arch" type="xml">
-            <list>
+            <list decoration-success="state == 'sold'" decoration-muted="state == 'cancelled'" decoration-bf="state == 'offer_accepted'">
                 <field name="name"/>
+                <field name="property_type_id"/>
+                <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
                 <field name="bedrooms"/>
                 <field name="living_area"/>
                 <field name="expected_price"/>
                 <field name="selling_price"/>
-                <field name="date_availability"/>
+                <field name="date_availability" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state in ('new','offer_received')" decoration-warning="state == 'offer_accepted'" decoration-success="state == 'sold'" decoration-danger="state == 'cancelled'"/>
             </list>
         </field>
     </record>
@@ -25,15 +28,17 @@
         <field name="model">estate.property</field>
         <field name="arch" type="xml">
             <form>
+                <header>
+                    <button name="sell_property" type="object" string="Sat" invisible="state in ('sold','cancelled')"/>
+                    <button name="cancel_property" type="object" string="Iptal Et" invisible="state in ('sold','cancelled')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="new,offer_received,offer_accepted,sold" options="{'clickable': true}"/>
+                </header>
                 <sheet>
-                    <header>
-                        <button name="sell_property" type="object" string="Sat" invisible="state in ('sold','cancelled')"/>
-                        <button name="cancel_property" type="object" string="Iptal Et" invisible="state in ('sold','cancelled')"/>
-                        <field name="state" widget="statusbar" statusbar_visible="new,offer_recieved,offer_accepted,sold" options="{'clickable':true}"/>
-                            </header>
-                    <h1>
-                        <field name="name"/>
-                    </h1>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Ilan adi"/>
+                        </h1>
+                    </div>
                     <group>
                         <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
                         <field name="property_type_id"/>
@@ -60,7 +65,7 @@
                         </page>
                         <page string="Teklifler Tablosu">
                             <group>
-                                <field name="offer_ids" readonly="state in ('offer_accepted','sold','cancalled')"/>
+                                <field name="offer_ids" readonly="state in ('offer_accepted','sold','cancelled')"/>
                             </group>
                         </page>
                     </notebook>
@@ -68,12 +73,4 @@
             </form>
         </field>
     </record>
-
-    <!-- <record id="estate_property_view_kanban" model="ir.ui.view">
-        <field name="name">estate.property.kanban</field>
-        <field name="model">estate.property</field>
-        <field name="arch" type="xml">
-
-        </field>
-    </record> -->
 </odoo>

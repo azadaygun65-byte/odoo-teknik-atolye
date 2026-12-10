@@ -1,8 +1,9 @@
-from odoo import fields,models
+from odoo import fields, models
 
-class EstatePropertTag(models.Model):
-    _name="estate.property.tag"
-    _description="Gayrimenkul Tag tablosu"
 
-    name =fields.Char(required=True)
-    color=fields.Integer("Color")
+class EstatePropertyTag(models.Model):
+    _name = "estate.property.tag"
+    _description = "Gayrimenkul Etiket Tablosu"
+
+    name = fields.Char(required=True)
+    color = fields.Integer("Color")

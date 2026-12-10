@@ -6,6 +6,6 @@
         <menuitem id="estate_type_first_level_menu" name="Settings">
             <menuitem id="estate_type_model_menu_action" action="estate_property_type_action"/>
             <menuitem id="estate_tag_model_menu_action" action="estate_property_tag_action"/>
-        </menuitem> 
+        </menuitem>
     </menuitem>
 </odoo>
