@@ -1,0 +1,40 @@
+name: Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install tools
+        run: pip install ruff lxml
+
+      - name: Ruff (Python)
+        run: ruff check estate
+
+      - name: XML well-formedness
+        run: |
+          python - <<'PY'
+          import pathlib, sys
+          from lxml import etree
+          bad = 0
+          for path in pathlib.Path("estate").rglob("*.xml"):
+              try:
+                  etree.parse(str(path))
+              except etree.XMLSyntaxError as exc:
+                  print(f"{path}: {exc}")
+                  bad += 1
+          sys.exit(bad)
+          PY
+
+      - name: Manifest check
+        run: python -c "import ast; m = ast.literal_eval(open('estate/__manifest__.py').read()); assert m['license'] and m['version'].startswith('19.0'); print('ok', m['name'], m['version'])"

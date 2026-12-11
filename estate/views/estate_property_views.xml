@@ -73,4 +73,27 @@
             </form>
         </field>
     </record>
+
+    <record id="estate_property_view_search" model="ir.ui.view">
+        <field name="name">estate.property.search</field>
+        <field name="model">estate.property</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="property_type_id"/>
+                <field name="tag_ids"/>
+                <field name="expected_price"/>
+                <separator/>
+                <filter string="Satista" name="available" domain="[('state', 'in', ('new', 'offer_received'))]"/>
+                <filter string="Teklif Kabul Edildi" name="offer_accepted" domain="[('state', '=', 'offer_accepted')]"/>
+                <filter string="Satildi" name="sold" domain="[('state', '=', 'sold')]"/>
+                <separator/>
+                <filter string="Bahceli" name="has_garden" domain="[('has_garden', '=', True)]"/>
+                <group>
+                    <filter string="Ilan Turu" name="group_type" context="{'group_by': 'property_type_id'}"/>
+                    <filter string="Durum" name="group_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
 </odoo>

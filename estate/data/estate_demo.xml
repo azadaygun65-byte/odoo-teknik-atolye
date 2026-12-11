@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Ilan turleri -->
+    <record id="type_apartment" model="estate.property.type"><field name="name">Daire</field></record>
+    <record id="type_villa" model="estate.property.type"><field name="name">Villa</field></record>
+    <record id="type_house" model="estate.property.type"><field name="name">Mustakil Ev</field></record>
+    <record id="type_residence" model="estate.property.type"><field name="name">Rezidans</field></record>
+
+    <!-- Etiketler -->
+    <record id="tag_sea_view" model="estate.property.tag"><field name="name">Deniz Manzarali</field><field name="color">4</field></record>
+    <record id="tag_new_building" model="estate.property.tag"><field name="name">Yeni Bina</field><field name="color">10</field></record>
+    <record id="tag_metro" model="estate.property.tag"><field name="name">Metroya Yakin</field><field name="color">2</field></record>
+    <record id="tag_pool" model="estate.property.tag"><field name="name">Havuzlu</field><field name="color">7</field></record>
+    <record id="tag_parking" model="estate.property.tag"><field name="name">Otoparkli</field><field name="color">3</field></record>
+    <record id="tag_compound" model="estate.property.tag"><field name="name">Site Icinde</field><field name="color">9</field></record>
+
+    <!-- Musteriler -->
+    <record id="partner_mehmet" model="res.partner"><field name="name">Mehmet Yilmaz</field></record>
+    <record id="partner_ayse" model="res.partner"><field name="name">Ayse Demir</field></record>
+    <record id="partner_can" model="res.partner"><field name="name">Can Ozturk</field></record>
+    <record id="partner_elif" model="res.partner"><field name="name">Elif Kaya</field></record>
+
+    <!-- Ilanlar -->
+    <record id="property_kucukcekmece" model="estate.property">
+        <field name="name">3+1 Kucukcekmece Gol Manzarali Daire</field>
+        <field name="property_type_id" ref="type_apartment"/>
+        <field name="tag_ids" eval="[Command.set([ref('tag_metro'), ref('tag_parking')])]"/>
+        <field name="description">Universiteye yurume mesafesinde, gol manzarali ferah daire.</field>
+        <field name="expected_price">8500000</field>
+        <field name="bedrooms">3</field>
+        <field name="living_area">140</field>
+        <field name="date_availability" eval="(DateTime.today() + relativedelta(days=30)).strftime('%Y-%m-%d')"/>
+        <field name="state">offer_received</field>
+    </record>
+    <record id="property_bodrum" model="estate.property">
+        <field name="name">Bodrum Yalikavak Havuzlu Villa</field>
+        <field name="property_type_id" ref="type_villa"/>
+        <field name="tag_ids" eval="[Command.set([ref('tag_sea_view'), ref('tag_pool')])]"/>
+        <field name="description">Ozel havuzlu, deniz manzarali mustakil villa.</field>
+        <field name="expected_price">42000000</field>
+        <field name="bedrooms">5</field>
+        <field name="living_area">320</field>
+        <field name="has_garden" eval="True"/>
+        <field name="garden_area">450</field>
+        <field name="date_availability" eval="(DateTime.today() + relativedelta(days=60)).strftime('%Y-%m-%d')"/>
+    </record>
+    <record id="property_kadikoy" model="estate.property">
+        <field name="name">Kadikoy Moda 2+1 Daire</field>
+        <field name="property_type_id" ref="type_apartment"/>
+        <field name="tag_ids" eval="[Command.set([ref('tag_metro')])]"/>
+        <field name="description">Moda sahiline 5 dakika, yenilenmis daire.</field>
+        <field name="expected_price">12500000</field>
+        <field name="bedrooms">2</field>
+        <field name="living_area">95</field>
+    </record>
+    <record id="property_basaksehir" model="estate.property">
+        <field name="name">Basaksehir Site Icinde 4+1</field>
+        <field name="property_type_id" ref="type_residence"/>
+        <field name="tag_ids" eval="[Command.set([ref('tag_compound'), ref('tag_new_building'), ref('tag_parking')])]"/>
+        <field name="description">Guvenlikli site icinde, sosyal tesisli yeni rezidans.</field>
+        <field name="expected_price">15800000</field>
+        <field name="bedrooms">4</field>
+        <field name="living_area">185</field>
+    </record>
+    <record id="property_sile" model="estate.property">
+        <field name="name">Sile Bahceli Mustakil Ev</field>
+        <field name="property_type_id" ref="type_house"/>
+        <field name="tag_ids" eval="[Command.set([ref('tag_sea_view')])]"/>
+        <field name="description">Sahile yakin, genis bahceli mustakil ev.</field>
+        <field name="expected_price">9750000</field>
+        <field name="bedrooms">3</field>
+        <field name="living_area">160</field>
+        <field name="has_garden" eval="True"/>
+        <field name="garden_area">600</field>
+    </record>
+
+    <!-- Teklifler -->
+    <record id="offer_kucukcekmece_1" model="estate.property.offer">
+        <field name="property_id" ref="property_kucukcekmece"/>
+        <field name="partner_id" ref="partner_mehmet"/>
+        <field name="price">7900000</field>
+    </record>
+    <record id="offer_kucukcekmece_2" model="estate.property.offer">
+        <field name="property_id" ref="property_kucukcekmece"/>
+        <field name="partner_id" ref="partner_ayse"/>
+        <field name="price">8200000</field>
+    </record>
+    <record id="offer_bodrum_1" model="estate.property.offer">
+        <field name="property_id" ref="property_bodrum"/>
+        <field name="partner_id" ref="partner_can"/>
+        <field name="price">40500000</field>
+    </record>
+    <record id="offer_kadikoy_1" model="estate.property.offer">
+        <field name="property_id" ref="property_kadikoy"/>
+        <field name="partner_id" ref="partner_elif"/>
+        <field name="price">12300000</field>
+    </record>
+
+    <!-- Is akislari: teklif kabul ve satis -->
+    <function model="estate.property.offer" name="accept_offer" eval="[[ref('offer_bodrum_1')]]"/>
+    <function model="estate.property.offer" name="accept_offer" eval="[[ref('offer_kadikoy_1')]]"/>
+    <function model="estate.property" name="sell_property" eval="[[ref('property_kadikoy')]]"/>
+</odoo>
